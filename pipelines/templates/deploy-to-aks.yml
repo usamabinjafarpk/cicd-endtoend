@@ -11,25 +11,36 @@ jobs:
     steps:
       - checkout: self
 
+      # --- Login to AKS using Azure Resource Manager service connection ---
       - task: Kubernetes@1
-        displayName: Login to AKS
+        name: kubectlLogin
+        displayName: "Authenticate to AKS"
         inputs:
           connectionType: 'Azure Resource Manager'
-          azureSubscriptionEndpoint: '$(AZURE_SUBSCRIPTION_SERVICE_CONNECTION)'
+          azureSubscriptionEndpoint: '$(AZURE_SUBSCRIPTION_SERVICE_CONNECTION)'   # MUST exist in service connections
           azureResourceGroup: '$(AKS_RESOURCE_GROUP)'
           kubernetesCluster: '$(AKS_CLUSTER_NAME)'
+          useClusterAdmin: false              # recommended Option
           namespace: '$(K8S_NAMESPACE)'
           command: 'login'
 
+      # --- Create namespace if not exists ---
       - script: |
-          kubectl apply -f k8s/namespace-dev.yaml
-        displayName: Ensure namespace exists
+          echo "Ensuring namespace exists..."
+          kubectl create namespace $(K8S_NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
+        displayName: "Create namespace if missing"
 
+      # --- Deploy manifests with substituted variables ---
       - script: |
-          IMAGE_TAG=$(IMAGE_TAG) \
-          ACR_LOGIN_SERVER=$(ACR_LOGIN_SERVER) \
-          envsubst < ${{ parameters.k8sManifestPath }} | kubectl apply -f -
-        displayName: Deploy API Manifest
+          echo "Deploying API..."
+          export IMAGE_TAG=$(IMAGE_TAG)
+          export ACR_LOGIN_SERVER=$(ACR_LOGIN_SERVER)
+
+          echo "Using IMAGE_TAG=$IMAGE_TAG"
+          echo "Using ACR_LOGIN_SERVER=$ACR_LOGIN_SERVER"
+
+          cat ${{ parameters.k8sManifestPath }} | envsubst | kubectl apply -f -
+        displayName: "Apply API Deployment Manifest"
         env:
           IMAGE_TAG: $(IMAGE_TAG)
           ACR_LOGIN_SERVER: $(ACR_LOGIN_SERVER)
