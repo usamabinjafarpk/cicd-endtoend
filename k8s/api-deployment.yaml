@@ -17,6 +17,6 @@ spec:
     spec:
       containers:
         - name: api
-          image: <ACR_LOGIN_SERVER>/api:$(IMAGE_TAG)
+          image: ${ACR_LOGIN_SERVER}/api:${IMAGE_TAG}
           ports:
             - containerPort: 8080
