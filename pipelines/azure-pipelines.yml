@@ -1,0 +1,29 @@
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  - template: variables.example.yml
+
+stages:
+
+  # ---- BUILD STAGE ----
+  - stage: Build
+    displayName: Build API Image
+    jobs:
+      - template: templates/docker-build-push.yml
+        parameters:
+          dockerfilePath: 'app/api/Dockerfile'
+          contextPath: 'app/api'
+
+
+  # ---- DEPLOY DEV ----
+  - stage: Deploy_Dev
+    displayName: Deploy API to Dev
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - template: templates/deploy-to-aks.yml
+        parameters:
+          k8sManifestPath: 'k8s/api-deployment.yaml'

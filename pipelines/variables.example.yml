@@ -1,0 +1,9 @@
+variables:
+  ACR_NAME: "acrmyaksprojprod"
+  ACR_LOGIN_SERVER: "acrmyaksprojprod.azurecr.io"
+
+  AKS_RESOURCE_GROUP: "rg-myaksproj-prod"
+  AKS_CLUSTER_NAME: "aks-myaksproj-prod"
+  K8S_NAMESPACE: "dev"
+
+  IMAGE_TAG: "$(Build.BuildId)"

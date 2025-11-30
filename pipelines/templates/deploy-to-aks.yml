@@ -1,0 +1,35 @@
+parameters:
+  - name: k8sManifestPath
+    type: string
+
+jobs:
+  - job: DeployAPI
+    displayName: Deploy API to AKS
+    pool:
+      vmImage: 'ubuntu-latest'
+
+    steps:
+      - checkout: self
+
+      - task: Kubernetes@1
+        displayName: Login to AKS
+        inputs:
+          connectionType: 'Azure Resource Manager'
+          azureSubscriptionEndpoint: '$(AZURE_SUBSCRIPTION_SERVICE_CONNECTION)'
+          azureResourceGroup: '$(AKS_RESOURCE_GROUP)'
+          kubernetesCluster: '$(AKS_CLUSTER_NAME)'
+          namespace: '$(K8S_NAMESPACE)'
+          command: 'login'
+
+      - script: |
+          kubectl apply -f k8s/namespace-dev.yaml
+        displayName: Ensure namespace exists
+
+      - script: |
+          IMAGE_TAG=$(IMAGE_TAG) \
+          ACR_LOGIN_SERVER=$(ACR_LOGIN_SERVER) \
+          envsubst < ${{ parameters.k8sManifestPath }} | kubectl apply -f -
+        displayName: Deploy API Manifest
+        env:
+          IMAGE_TAG: $(IMAGE_TAG)
+          ACR_LOGIN_SERVER: $(ACR_LOGIN_SERVER)
